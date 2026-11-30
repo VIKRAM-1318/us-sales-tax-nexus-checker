@@ -1,0 +1,15 @@
+{
+  "total_sales_usd": 2058350,
+  "total_transactions": 1361,
+  "over_threshold_sales_usd": 934250,
+  "states": [
+    { "state": "CA", "status": "OVER", "sales_usd": 612400, "transactions": 318, "rule": "$500k sales_only" },
+    { "state": "WA", "status": "OVER", "sales_usd": 121750, "transactions": 142, "rule": "$100k sales_only" },
+    { "state": "OH", "status": "OVER", "sales_usd": 103900, "transactions": 96, "rule": "$100k or 200 tx" },
+    { "state": "FL", "status": "OVER", "sales_usd": 96200, "transactions": 210, "rule": "$100k or 200 tx" },
+    { "state": "TX", "status": "NEAR", "sales_usd": 487900, "transactions": 220, "rule": "$500k sales_only" },
+    { "state": "NY", "status": "NEAR", "sales_usd": 512300, "transactions": 87, "rule": "$500k AND 100 tx" },
+    { "state": "IL", "status": "NEAR", "sales_usd": 82300, "transactions": 200, "rule": "$100k sales_only" },
+    { "state": "GA", "status": "UNDER", "sales_usd": 41600, "transactions": 88, "rule": "$100k or 200 tx" }
+  ]
+}
