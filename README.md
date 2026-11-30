@@ -1,108 +1,113 @@
-# US Sales Tax Nexus Checker
+# US Sales Tax Nexus Checker — Showcase
 
-**$12 one-time** · by Vikram R · [Agensi](https://agensi.io/skills/us-sales-tax-nexus-checker) · [Agensi creator profile](https://www.agensi.io/creators/agensi-io-creators-vikram-r) · [LinkedIn](https://www.linkedin.com/in/vikram1318) · [GitHub](https://github.com/VIKRAM-1318)
+**Commercial Skill ($12 one-time)** · by Vikram R · [Agensi Listing](https://agensi.io/skills/us-sales-tax-nexus-checker) · [Creator Profile](https://www.agensi.io/creators/agensi-io-creators-vikram-r) · [LinkedIn](https://www.linkedin.com/in/vikram1318) · [GitHub](https://github.com/VIKRAM-1318)
 
-Check a US seller's sales by state against economic-nexus thresholds — and get a state-by-state table (over / near / under) plus a prioritised action list, so you know which states to verify with the Department of Revenue first.
+> **Showcase repository:** This public repository documents the architecture, threshold rules, and verified sample output for **US Sales Tax Nexus Checker**. The full commercial package (`SKILL.md`, `main_pipeline.py`, `validate_output.py`, threshold datasets, and templates) is distributed via [Agensi](https://agensi.io/skills/us-sales-tax-nexus-checker).
+>
+> **NOT TAX ADVICE:** This tool is a screening aid only. Economic-nexus thresholds vary by state and change over time. Verify current rules with each state's Department of Revenue and consult a CPA before registering, collecting, or filing.
 
-> **NOT TAX ADVICE:** this skill is a screening aid only. Thresholds differ by state and change over time. Verify the current rule with each state's Department of Revenue before registering, collecting, or filing, and have a CPA or tax professional review the result.
+---
 
-> **Install via Agensi MCP:** connect at `mcp.agensi.io/mcp/auth`, then install `us-sales-tax-nexus-checker` from the Agensi marketplace.
+## Project Overview
 
-## The problem
+US sellers shipping nationwide cross state economic-nexus thresholds silently:
+1. **Heterogeneous state tests** — `$100,000` in many states, `$500,000` in California and Texas, and two-part `AND` tests in New York (`$500,000` *and* `100` transactions).
+2. **Unannounced threshold crossings** — crossing a 200-transaction or `$100,000` threshold mid-quarter creates an immediate registration obligation.
+3. **Near-threshold blind spots** — states at 80%–99% of their threshold can cross on the next large order.
 
-A seller shipping nationwide crosses nexus thresholds state by state, silently:
+---
 
-1. **Different thresholds per state** — $100,000 in most states, $500,000 in California and Texas, and New York's two-part test ($500,000 *and* 100 transactions) means high sales alone don't trigger it.
-2. **No warning when you cross** — nobody emails you when your 201st transaction into Florida or your $100,001st dollar into Washington creates an obligation.
-3. **Near-threshold states are the trap** — a state at 97% of its threshold will cross on your next big order, and by the time you check quarterly it's already crossed.
+## Key Features
+
+- **Deterministic 3-tier classification** — classifies each state as `OVER`, `NEAR` (>= 80% of threshold), or `UNDER`.
+- **Multi-rule evaluation** — supports `or`, `and`, and `sales_only` economic-nexus tests.
+- **Independent output gate** — `validate_output.py` recomputes threshold math and enforces `Validation passed: 0 errors`.
+- **Local-only execution** — stdlib-only Python; no sales data leaves the local machine and no tax-portal credentials are needed.
+
+---
 
 ## Architecture
 
-Script-first, stdlib-only, no connection:
-
-```text
-sales CSV + thresholds JSON ──▶ main_pipeline.py ──▶ state table (Markdown + JSON)
-                                                        │
-                                                        ▼
-                                                  validate_output.py
-                                                  (schema · threshold math · counts · disclaimer)
-                                                        │
-                                                        ▼
-                                                  report + prioritised actions
+```mermaid
+flowchart LR
+    A["Sales CSV + Thresholds JSON"] --> B["main_pipeline.py (or / and / sales_only)"]
+    B --> C["Classify OVER / NEAR (>=80%) / UNDER"]
+    C --> D["Markdown + JSON Report"]
+    D --> E["validate_output.py (Independent Math Gate)"]
+    E -->|"0 errors"| F["Prioritised DOR Verification List"]
 ```
 
-- `scripts/main_pipeline.py` — deterministic classification per state (OVER / NEAR within 80% / UNDER), handling `or`, `and`, and `sales_only` test types; CLI with `--input`, `--thresholds`, `--output`, `--json`.
-- `scripts/validate_output.py` — re-computes the threshold math independently and gates the report; must print `Validation passed: 0 errors` before delivery.
-- Thresholds file covers 8 states (CA, TX, NY, FL, WA, IL, GA, OH), each with a "verify with the state DOR" note.
-- No sales data leaves your machine. No credentials. No filing, no registration — a screening check, not a filing tool.
+---
 
-## What's included
+## Nexus Screening Dashboard Preview
+
+Sample dry-run output on the fictional 8-state dataset (`examples/sample_nexus_summary.json`):
 
 ```text
-├── SKILL.md                        # Gated multi-stage workflow, [ASSUMPTION] discipline
-├── README.md
-├── CHANGELOG.md
-├── LICENSE                         # Commercial-Restricted Notice (paid skill)
-├── requirements.txt                # Stdlib only — no third-party deps
-├── scripts/
-│   ├── main_pipeline.py
-│   └── validate_output.py
-├── references/
-│   ├── decision_matrix.md          # Senior heuristics / trade-off rules
-│   └── failure_modes.md            # Common traps & recovery
-├── templates/
-│   └── output_template.md
-└── sample_data/
-    ├── sample_input.csv            # Fictional sample sales (8 states)
-    ├── thresholds.json             # Thresholds for the 8 sample states
-    └── expected_output.md          # Verified dry-run output
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ US SALES TAX NEXUS CHECKER                              States Checked: 8    │
+│ OVER: 4 ($934,250)  |  NEAR: 3  |  UNDER: 1     Total Sales: $2,058,350      │
+├───────┬────────┬────────────┬──────────────┬─────────────────────────────────┤
+│ State │ Status │ Sales USD  │ Transactions │ Rule / Trigger Note             │
+├───────┼────────┼────────────┼──────────────┼─────────────────────────────────┤
+│ CA    │ OVER   │ $612,400   │ 318          │ Exceeds $500k sales_only        │
+│ WA    │ OVER   │ $121,750   │ 142          │ Exceeds $100k sales_only        │
+│ OH    │ OVER   │ $103,900   │  96          │ Exceeds $100k (or 200 tx)       │
+│ FL    │ OVER   │  $96,200   │ 210          │ Exceeds 200-tx threshold        │
+│ TX    │ NEAR   │ $487,900   │ 220          │ 97.6% of $500k threshold        │
+│ NY    │ NEAR   │ $512,300   │  87          │ Sales > $500k; 87/100 tx (AND)  │
+│ IL    │ NEAR   │  $82,300   │ 200          │ 82.3% of $100k threshold        │
+│ GA    │ UNDER  │  $41,600   │  88          │ Below $100k / 200 tx            │
+└───────┴────────┴────────────┴──────────────┴─────────────────────────────────┘
+  Validator: Validation passed: 0 errors
 ```
 
-## Quick start
+---
+
+## Repository Structure
+
+```text
+us-sales-tax-nexus-checker/
+├── README.md                       # Showcase documentation & threshold overview
+├── LICENSE.md                      # Commercial-Restricted Notice
+├── .gitignore
+├── examples/
+│   └── sample_nexus_summary.json   # Fictional 8-state nexus screening summary
+└── tests/
+    └── test_showcase_nexus.py      # Showcase totals & classification tests
+```
+
+---
+
+## Quick Start (Full Package)
+
+Once installed from [Agensi](https://agensi.io/skills/us-sales-tax-nexus-checker) (or via `mcp.agensi.io/mcp/auth`):
 
 ```bash
-# 1. Install via Agensi MCP (mcp.agensi.io/mcp/auth), or clone this repo
-# 2. Run the check on the fictional sample
 python3 scripts/main_pipeline.py --input sample_data/sample_input.csv --thresholds sample_data/thresholds.json --output /tmp/nexus-out.md
-
-# 3. Validate the output (must report 0 errors)
 python3 scripts/validate_output.py --markdown /tmp/nexus-out.md --json /tmp/nexus-out.json
-
-# 4. Check your own sales: export them to a CSV with
-#    state, sales_usd, transactions columns (direct sales only),
-#    add a thresholds JSON for your states, and pass both as --input / --thresholds
 ```
 
-## Verified sample output
+---
 
-Real dry run on the fictional 8-state sample ($2,058,350 total sales, 1,361 transactions), 2026-11-30:
+## Testing (Showcase Verification)
 
-```text
-States checked: 8
-OVER threshold: 4 | NEAR threshold: 3 | UNDER threshold: 1
-Total sales: $2,058,350 | Total transactions: 1,361
-Sales in OVER-threshold states: $934,250
-CA: OVER — $612,400 sales, 318 transactions
-WA: OVER — $121,750 sales, 142 transactions
-OH: OVER — $103,900 sales, 96 transactions
-FL: OVER — $96,200 sales, 210 transactions (200-transaction test)
-TX: NEAR — $487,900 sales (97.6% of the $500,000 threshold)
-NY: NEAR — $512,300 sales but only 87 of the 100 transactions the AND test needs
-IL: NEAR — $82,300 sales (82.3% of the $100,000 threshold)
-GA: UNDER — $41,600 sales, 88 transactions
+```bash
+python -m py_compile tests/test_showcase_nexus.py
+pytest -v
 ```
 
-Validator result: `Validation passed: 0 errors`. The headline finding: 4 of 8 states are already over, and $934,250 of the seller's $2,058,350 in sales sits in those states — with Texas one big order away at 97.6% of its threshold. Full report: `sample_data/expected_output.md`.
+`tests/test_showcase_nexus.py` verifies state totals (`$2,058,350`, `1,361` transactions), OVER-threshold revenue (`$934,250`), and classification counts (`4 OVER`, `3 NEAR`, `1 UNDER`).
 
-## Pricing & support
+---
 
-**$12 one-time** — Commercial-Restricted Notice. Get it on Agensi: https://agensi.io/skills/us-sales-tax-nexus-checker
+## Security & Limits
 
-Questions or issues: open an issue on GitHub, or reach Vikram via [LinkedIn](https://www.linkedin.com/in/vikram1318).
+- **Screening aid only:** not tax advice; confirm current state Department of Revenue rules and exclude marketplace-facilitator sales where applicable.
+- **Zero external network access:** no live DOR lookups, filing, or registration.
 
-## Limits
+---
 
-- **Not tax advice.** Thresholds differ by state and change. Verify the current rule with each state's Department of Revenue and have a CPA review before registering, collecting, or filing.
-- The thresholds file covers only the 8 sample states. Add your own states with their current rules.
-- Sales figures must be direct sales only — marketplace-facilitator sales are usually collected by the marketplace itself.
-- No live lookup of current thresholds, no filing, no registration. Sample data is fictional.
+## License
+
+Commercial-Restricted Notice — see [LICENSE.md](LICENSE.md).
